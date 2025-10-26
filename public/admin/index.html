@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>👨‍💼 Админ-панель - Vape Loyalty</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>👨‍💼 Админ-панель</h1>
+        </div>
+
+        <!-- Overview Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="totalUsers">0</div>
+                <div class="stat-label">Всего пользователей</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalDevices">0</div>
+                <div class="stat-label">Устройств собрано</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalRevenue">0₽</div>
+                <div class="stat-label">Выручка</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalPointsEarned">0</div>
+                <div class="stat-label">Баллов выдано</div>
+            </div>
+        </div>
+
+        <!-- Top Users -->
+        <div class="card">
+            <h2>👥 Топ-10 пользователей</h2>
+            <div id="topUsersList">
+                <div style="text-align: center; padding: 40px;">
+                    <div class="spinner"></div>
+                    <div>Загрузка...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rewards Management -->
+        <div class="card">
+            <h2>🎁 Управление наградами</h2>
+            <button onclick="toggleRewardForm()" class="btn btn-primary">+ Добавить награду</button>
+            
+            <div id="rewardFormCard" class="card" style="display: none; margin-top: 20px; background: var(--light);">
+                <h3>Новая награда</h3>
+                <input type="text" id="rewardTitle" placeholder="Название награды">
+                <textarea id="rewardDescription" placeholder="Описание награды"></textarea>
+                <input type="number" id="rewardCost" placeholder="Стоимость в баллах">
+                <select id="rewardCategory">
+                    <option value="discount">Скидка</option>
+                    <option value="gift">Подарок</option>
+                    <option value="merchandise">Мерч</option>
+                    <option value="cashback">Кешбэк</option>
+                </select>
+                <input type="number" id="rewardStock" placeholder="Количество в наличии">
+                <div style="display: flex; gap: 12px;">
+                    <button onclick="createReward()" class="btn btn-success">Создать</button>
+                    <button onclick="toggleRewardForm()" class="btn btn-secondary">Отмена</button>
+                </div>
+            </div>
+            
+            <div id="rewardsList" style="margin-top: 20px;">
+                <div style="text-align: center; padding: 40px;">
+                    <div class="spinner"></div>
+                    <div>Загрузка наград...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stores Stats -->
+        <div class="card">
+            <h2>🏪 Статистика по магазинам</h2>
+            <div id="storesList">
+                <div style="text-align: center; padding: 40px;">
+                    <div class="spinner"></div>
+                    <div>Загрузка...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function loadStats() {
+            try {
+                const response = await fetch('/api/admin/stats');
+                const data = await response.json();
+                
+                // Overview
+                document.getElementById('totalUsers').textContent = data.overview.total_users;
+                document.getElementById('totalDevices').textContent = data.overview.total_devices;
+                document.getElementById('totalRevenue').textContent = Math.floor(data.overview.total_revenue).toLocaleString() + '₽';
+                document.getElementById('totalPointsEarned').textContent = data.overview.total_points_earned;
+
+                // Top Users
+                let usersHTML = '<table><thead><tr><th>Имя</th><th>Баллы</th><th>Транзакций</th></tr></thead><tbody>';
+                
+                if (data.top_users.length === 0) {
+                    usersHTML = '<div style="text-align: center; padding: 40px; color: var(--gray);">Пользователей пока нет</div>';
+                } else {
+                    data.top_users.forEach(user => {
+                        usersHTML += `<tr>
+                            <td><strong>${user.first_name} ${user.last_name}</strong></td>
+                            <td style="color: var(--success); font-weight: 600;">${user.points} баллов</td>
+                            <td>${user.transaction_count}</td>
+                        </tr>`;
+                    });
+                    usersHTML += '</tbody></table>';
+                }
+                
+                document.getElementById('topUsersList').innerHTML = usersHTML;
+
+            } catch (error) {
+                console.error('Error loading stats:', error);
+                document.getElementById('topUsersList').innerHTML = '<div style="text-align: center; padding: 40px; color: var(--danger);">❌ Ошибка загрузки</div>';
+            }
+        }
+
+        async function loadRewards() {
+            try {
+                const response = await fetch('/api/rewards');
+                const rewards = await response.json();
+                
+                if (rewards.length === 0) {
+                    document.getElementById('rewardsList').innerHTML = '<div style="text-align: center; padding: 40px; color: var(--gray);">Наград пока нет</div>';
+                    return;
+                }
+                
+                let html = '<table><thead><tr><th>Название</th><th>Категория</th><th>Стоимость</th><th>В наличии</th></tr></thead><tbody>';
+                
+                rewards.forEach(reward => {
+                    html += `<tr>
+                        <td><strong>${reward.title}</strong><br><small style="color: var(--gray);">${reward.description}</small></td>
+                        <td>${getCategoryName(reward.category)}</td>
+                        <td style="color: var(--primary); font-weight: 600;">${reward.points_cost} баллов</td>
+                        <td>${reward.available_quantity !== null ? reward.available_quantity : '∞'}</td>
+                    </tr>`;
+                });
+                
+                html += '</tbody></table>';
+                document.getElementById('rewardsList').innerHTML = html;
+                
+            } catch (error) {
+                console.error('Error loading rewards:', error);
+                document.getElementById('rewardsList').innerHTML = '<div style="text-align: center; padding: 40px; color: var(--danger);">❌ Ошибка загрузки</div>';
+            }
+        }
+
+        async function loadStores() {
+            try {
+                const response = await fetch('/api/stores');
+                const stores = await response.json();
+                
+                if (stores.length === 0) {
+                    document.getElementById('storesList').innerHTML = '<div style="text-align: center; padding: 40px; color: var(--gray);">Магазинов пока нет</div>';
+                    return;
+                }
+                
+                let html = '<table><thead><tr><th>Магазин</th><th>Город</th><th>Адрес</th></tr></thead><tbody>';
+                
+                stores.forEach(store => {
+                    html += `<tr>
+                        <td><strong>${store.name}</strong></td>
+                        <td>${store.city}</td>
+                        <td>${store.address}</td>
+                    </tr>`;
+                });
+                
+                html += '</tbody></table>';
+                document.getElementById('storesList').innerHTML = html;
+                
+            } catch (error) {
+                console.error('Error loading stores:', error);
+                document.getElementById('storesList').innerHTML = '<div style="text-align: center; padding: 40px; color: var(--danger);">❌ Ошибка загрузки</div>';
+            }
+        }
+
+        function toggleRewardForm() {
+            const form = document.getElementById('rewardFormCard');
+            form.style.display = form.style.display === 'none' ? 'block' : 'none';
+        }
+
+        async function createReward() {
+            const title = document.getElementById('rewardTitle').value.trim();
+            const description = document.getElementById('rewardDescription').value.trim();
+            const cost = parseInt(document.getElementById('rewardCost').value);
+            const category = document.getElementById('rewardCategory').value;
+            const stock = parseInt(document.getElementById('rewardStock').value);
+            
+            if (!title || !description || !cost || cost <= 0) {
+                alert('❌ Заполните все поля корректно');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/admin/rewards', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        title: title,
+                        description: description,
+                        points_cost: cost,
+                        category: category,
+                        stock_quantity: stock || null,
+                        terms: 'Действует 30 дней с момента получения'
+                    })
+                });
+
+                if (!response.ok) throw new Error('Ошибка создания награды');
+                
+                alert('✅ Награда создана успешно!');
+                
+                // Clear form
+                document.getElementById('rewardTitle').value = '';
+                document.getElementById('rewardDescription').value = '';
+                document.getElementById('rewardCost').value = '';
+                document.getElementById('rewardStock').value = '';
+                
+                toggleRewardForm();
+                loadRewards();
+                
+            } catch (error) {
+                alert('❌ ' + error.message);
+            }
+        }
+
+        function getCategoryName(category) {
+            const categories = {
+                'discount': 'Скидка',
+                'gift': 'Подарок',
+                'merchandise': 'Мерч',
+                'cashback': 'Кешбэк'
+            };
+            return categories[category] || category;
+        }
+
+        // Load all data on page load
+        loadStats();
+        loadRewards();
+        loadStores();
+        
+        // Refresh stats every 30 seconds
+        setInterval(loadStats, 30000);
+    </script>
+    
+    <style>
+        .spinner {
+            border: 4px solid var(--border);
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</body>
+</html>

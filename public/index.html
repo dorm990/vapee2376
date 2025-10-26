@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Vape Loyalty</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div id="app">
+        <div id="loading">
+            <div class="loader"></div>
+            <p>Загрузка...</p>
+        </div>
+
+        <div id="content" style="display: none;">
+            <!-- Header -->
+            <div class="header">
+                <h1>💎 Vape Loyalty</h1>
+                <div class="user-info">
+                    <span id="username"></span>
+                    <div class="balance">
+                        <span id="points">0</span> баллов
+                    </div>
+                </div>
+            </div>
+
+            <!-- QR Code Section -->
+            <div class="qr-section">
+                <h2>Ваш QR-код</h2>
+                <div id="qrcode"></div>
+                <p class="hint">Покажите этот код кассиру для начисления баллов</p>
+            </div>
+
+            <!-- Stats -->
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalTransactions">0</div>
+                    <div class="stat-label">Транзакций</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalEarned">0</div>
+                    <div class="stat-label">Заработано</div>
+                </div>
+            </div>
+
+            <!-- Rewards -->
+            <div class="section">
+                <h2>🎁 Доступные награды</h2>
+                <div id="rewards"></div>
+            </div>
+
+            <!-- Transactions -->
+            <div class="section">
+                <h2>📊 Последние транзакции</h2>
+                <div id="transactions"></div>
+            </div>
+        </div>
+
+        <div id="error" style="display: none;">
+            <div class="error-message">
+                <h2>❌ Ошибка</h2>
+                <p id="errorText"></p>
+                <button onclick="location.reload()">Попробовать снова</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+</html>
